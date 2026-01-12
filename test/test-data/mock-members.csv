@@ -1,0 +1,4 @@
+﻿"display_name","email","upn","role","object_id","team_id","channel_id","fetched_at"
+"Alice Smith","alice.smith@example.com","alice.smith@example.com","owner","user-001","team-123",,"2026-01-09T17:32:17.9971185+01:00"
+"Bob Jones","bob.jones@example.com","bob.jones@example.com","member","user-002","team-123",,"2026-01-09T17:32:17.9971185+01:00"
+"Charlie Guest","charlie@external.com","charlie@external.com","guest","user-003","team-123",,"2026-01-09T17:32:17.9971185+01:00"

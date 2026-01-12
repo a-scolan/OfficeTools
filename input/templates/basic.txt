@@ -1,0 +1,9 @@
+Team Event & Planning : besoin de tes dispos ! 🎪
+
+Bonjour {{UserName}},
+
+Nous vous contactons au sujet de l'équipe {{TeamName}}.
+Lien utile : {{Link}}
+
+Cordialement,
+L'équipe Example Company

@@ -1,0 +1,7 @@
+﻿Bonjour {{UserName}},
+
+Vous faites partie de l'equipe Engineering ({{TeamName}}).
+Voici un lien utile: {{Link}}
+
+Cordialement,
+L'equipe Example Company

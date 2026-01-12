@@ -1,0 +1,98 @@
+[
+    {
+        "subject":  "Test Example Company CLI",
+        "body_text":  "Bonjour Alice Smith,\r\n\r\nVous faites partie de l\u0027equipe Engineering (team-123).\r\nVoici un lien utile: https://Example Company.com/teams\r\n\r\nCordialement,\r\nL\u0027equipe Example Company\r\n",
+        "from":  "noreply@Example Company.com",
+        "to":  [
+                   "alice.dupont@Example Company.com"
+               ],
+        "cc":  [
+
+               ],
+        "bcc":  [
+
+                ],
+        "attachments":  [
+
+                        ],
+        "metadata":  {
+                         "created_at":  "\/Date(1767976338235)\/",
+                         "source_member_file":  "C:\\\\test\\\\workspace\\test-data\\mock-members.csv",
+                         "member":  {
+                                        "display_name":  "Alice Smith",
+                                        "email":  "alice.dupont@Example Company.com",
+                                        "upn":  "alice.dupont@Example Company.com",
+                                        "role":  "owner",
+                                        "object_id":  "user-001",
+                                        "team_id":  "team-123",
+                                        "channel_id":  "",
+                                        "fetched_at":  "2026-01-09T17:32:17.9971185+01:00"
+                                    },
+                         "id":  "1140edbe-1a32-43e4-bdbc-934cc507d6bb"
+                     }
+    },
+    {
+        "subject":  "Test Example Company CLI",
+        "body_text":  "Bonjour Bob Jones,\r\n\r\nVous faites partie de l\u0027equipe Engineering (team-123).\r\nVoici un lien utile: https://Example Company.com/teams\r\n\r\nCordialement,\r\nL\u0027equipe Example Company\r\n",
+        "from":  "noreply@Example Company.com",
+        "to":  [
+                   "bob.martin@Example Company.com"
+               ],
+        "cc":  [
+
+               ],
+        "bcc":  [
+
+                ],
+        "attachments":  [
+
+                        ],
+        "metadata":  {
+                         "created_at":  "\/Date(1767976338235)\/",
+                         "source_member_file":  "C:\\\\test\\\\workspace\\test-data\\mock-members.csv",
+                         "member":  {
+                                        "display_name":  "Bob Jones",
+                                        "email":  "bob.martin@Example Company.com",
+                                        "upn":  "bob.martin@Example Company.com",
+                                        "role":  "member",
+                                        "object_id":  "user-002",
+                                        "team_id":  "team-123",
+                                        "channel_id":  "",
+                                        "fetched_at":  "2026-01-09T17:32:17.9971185+01:00"
+                                    },
+                         "id":  "da5081f6-46b6-4181-b36c-90bf401b4def"
+                     }
+    },
+    {
+        "subject":  "Test Example Company CLI",
+        "body_text":  "Bonjour Charlie Guest,\r\n\r\nVous faites partie de l\u0027equipe Engineering (team-123).\r\nVoici un lien utile: https://Example Company.com/teams\r\n\r\nCordialement,\r\nL\u0027equipe Example Company\r\n",
+        "from":  "noreply@Example Company.com",
+        "to":  [
+                   "charlie@external.com"
+               ],
+        "cc":  [
+
+               ],
+        "bcc":  [
+
+                ],
+        "attachments":  [
+
+                        ],
+        "metadata":  {
+                         "created_at":  "\/Date(1767976338235)\/",
+                         "source_member_file":  "C:\\\\test\\\\workspace\\test-data\\mock-members.csv",
+                         "member":  {
+                                        "display_name":  "Charlie Guest",
+                                        "email":  "charlie@external.com",
+                                        "upn":  "charlie@external.com",
+                                        "role":  "guest",
+                                        "object_id":  "user-003",
+                                        "team_id":  "team-123",
+                                        "channel_id":  "",
+                                        "fetched_at":  "2026-01-09T17:32:17.9971185+01:00"
+                                    },
+                         "id":  "02de84a3-8d29-4afa-86f3-ef90b240ca3a"
+                     }
+    }
+]

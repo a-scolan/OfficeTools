@@ -1,0 +1,37 @@
+# Output directories
+outputs/
+test-results/
+
+# PowerShell module cache
+*.psm1.cache
+
+# IDE files
+.vscode/
+.idea/
+*.code-workspace
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Sensitive data
+*.csv
+*.json
+input/*.txt
+input/**/*.txt
+!test/test-data/*.csv
+!test/test-data/*.json
+!input/templates/basic.txt
+
+# Temporary files
+*.tmp
+*.temp
+~$*
+
+# Personal files
+missing_*.csv
+séminaire*.txt
+seminaire*.txt

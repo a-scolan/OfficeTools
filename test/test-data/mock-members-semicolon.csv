@@ -1,0 +1,4 @@
+display_name;email;role;team_id
+Alice Smith;alice.smith@example.com;member;team123
+Bob Jones;bob.jones@example.com;owner;team123
+Charlie Guest;charlie@external.com;guest;team123
