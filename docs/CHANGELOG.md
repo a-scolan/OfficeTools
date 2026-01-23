@@ -1,5 +1,48 @@
 # Changelog
 
+## v1.1.0 - January 23, 2026
+
+### Features
+- ✨ **NEW:** Outlook COM integration for direct .msg file sending
+  - Two optimized sending methods: Direct (fast) and Folder (robust)
+  - Account selection and multi-account support
+  - Automatic message validation and integrity checking
+  - Detailed progress reporting and logging
+- ✨ **NEW:** Helper functions for Outlook account management
+  - List all configured Outlook accounts
+  - Search for specific accounts by name or email
+  - Validate .msg files before sending
+
+### Cmdlets (7 total - 2 new)
+- `Send-MailTemplaterOutlookDirect` - Direct sending via Outlook COM (NEW)
+- `Send-MailTemplaterOutlookFolder` - Robust sending via Draft folder (NEW)
+- `New-MailTemplaterPayload` - Generate email payloads (JSON/TXT/MSG/EML)
+- `Get-MailTemplaterTeamMembers` - Retrieve team members from Microsoft Teams
+- `Import-MailTemplaterMembers` - Import members from CSV/JSON
+- `Send-MailTemplaterMail` - Send emails via Microsoft Graph
+- `Connect-MailTemplaterGraph` - Authenticate to Microsoft Graph
+
+### Helper Functions (4 total - 3 new)
+- `Get-OutlookAccounts` - List all configured Outlook accounts (NEW)
+- `Find-OutlookAccount` - Search for specific Outlook account (NEW)
+- `Test-MsgFileValidity` - Validate .msg file integrity (NEW)
+- `Test-OutlookAvailable` - Check if Outlook is installed and available (UPDATED)
+
+### Architecture Changes
+- Added Outlook COM interface as alternative to Microsoft Graph
+- Maintained full backwards compatibility
+- Graph API method still available and unchanged
+
+### Benefits
+- Send emails using local Outlook account configuration
+- Automatic application of account signatures
+- Support for Outlook mail rules
+- Works offline (syncs when connected)
+- No external API dependency when using Outlook COM
+- Multiple account support
+
+---
+
 ## v1.0.0 - January 12, 2026
 
 ### Features

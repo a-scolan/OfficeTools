@@ -2,7 +2,7 @@ BeforeAll {
     $modulePath = Join-Path (Join-Path (Join-Path $PSScriptRoot "..") "src") "MailTemplaterCLI.psm1"
     Import-Module $modulePath -Force
 
-    # Mock payloads
+    # Mock payloads data structure
     $script:mockPayloads = @(
         @{
             subject = "Test Email 1"
@@ -35,26 +35,32 @@ BeforeAll {
             }
         }
     )
+    
+    # Create temp directories once
+    $script:tempBase = Join-Path $TestDrive "mailtest"
+    New-Item -ItemType Directory -Path $script:tempBase -Force | Out-Null
+    $script:tempSent = Join-Path $script:tempBase "sent"
+    $script:tempLogs = Join-Path $script:tempBase "logs"
+    New-Item -ItemType Directory -Path $script:tempSent -Force | Out-Null
+    New-Item -ItemType Directory -Path $script:tempLogs -Force | Out-Null
+    
+    # Create reusable payload files once instead of each test
+    $script:tempPayload = Join-Path $script:tempBase "payload.json"
+    $script:mockPayloads | ConvertTo-Json -Depth 10 | Out-File $script:tempPayload -Force
 }
 
 Describe "Send-MailTemplaterMail" {
     BeforeEach {
-        # Mock Graph context dès le début pour éviter tentative de connexion
+        # Mock Graph context
         Mock -ModuleName MailTemplaterCLI Get-MgContext { return @{ Account = "test@example.com" } }
         Mock -ModuleName MailTemplaterCLI Connect-MailTemplaterGraph { }
-        
-        # Mock Send-MgUserMail
         Mock -ModuleName MailTemplaterCLI Send-MgUserMail { }
+        Mock -ModuleName MailTemplaterCLI Start-Sleep { }
 
-        # Créer fichier payload temporaire
-        $script:tempPayload = Join-Path $TestDrive "payload.json"
-        $script:mockPayloads | ConvertTo-Json -Depth 10 | Out-File $script:tempPayload
-
-        # Dossiers de sortie
-        $script:tempSent = Join-Path $TestDrive "sent"
-        $script:tempLogs = Join-Path $TestDrive "logs"
-        New-Item -ItemType Directory -Path $script:tempSent -Force | Out-Null
-        New-Item -ItemType Directory -Path $script:tempLogs -Force | Out-Null
+        # Clean sent/logs but keep base files
+        Remove-Item "$script:tempSent\*" -Force -ErrorAction SilentlyContinue
+        Remove-Item "$script:tempLogs\*" -Force -ErrorAction SilentlyContinue
+        
         $script:logFile = Join-Path $script:tempLogs "send.log"
     }
 
@@ -274,13 +280,15 @@ Describe "Send-MailTemplaterMail" {
 
     Context "BatchSize" {
         It "Respecte le BatchSize avec pause" {
-            # Difficile à tester sans vraie pause, mais on peut vérifier qu'il n'y a pas d'erreur
+            # Batch size of 1 with 2 payloads should trigger sleep (which is mocked to speed up tests)
             $count = Send-MailTemplaterMail -Payload $script:tempPayload `
                                        -BatchSize 1 `
                                        -MoveSentTo $script:tempSent `
                                        -LogPath $script:logFile
 
             $count | Should -Be 2
+            # Sleep should have been called once when batch filled
+            Should -Invoke Start-Sleep -ModuleName MailTemplaterCLI -Times 1
         }
     }
 

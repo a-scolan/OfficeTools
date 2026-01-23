@@ -431,3 +431,189 @@ function ConvertFrom-MsgMessage {
         throw "Failed to parse MSG file: $_"
     }
 }
+
+function Get-OutlookAccounts {
+    <#
+    .SYNOPSIS
+    List all Outlook accounts configured in the system.
+    
+    .DESCRIPTION
+    Returns a list of all email accounts configured in Outlook,
+    including their display names and SMTP addresses.
+    
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject[] - Array of account objects
+    
+    .EXAMPLE
+    $accounts = Get-OutlookAccounts
+    foreach ($acc in $accounts) {
+        Write-Host "$($acc.DisplayName) <$($acc.SmtpAddress)>"
+    }
+    #>
+    
+    if (-not (Test-OutlookAvailable)) {
+        Write-Warning "Outlook is not available on this system."
+        return @()
+    }
+    
+    try {
+        $outlook = New-Object -ComObject Outlook.Application
+        $accounts = @()
+        
+        foreach ($account in $outlook.Session.Accounts) {
+            $accounts += [PSCustomObject]@{
+                DisplayName = $account.DisplayName
+                SmtpAddress = $account.SmtpAddress
+                AccountType = $account.AccountType
+                RootFolder  = $account.RootFolder.Name
+            }
+        }
+        
+        [System.Runtime.InteropServices.Marshal]::ReleaseComObject($outlook) | Out-Null
+        
+        return $accounts
+    }
+    catch {
+        Write-Warning "Failed to retrieve Outlook accounts: $_"
+        return @()
+    }
+}
+
+function Find-OutlookAccount {
+    <#
+    .SYNOPSIS
+    Find a specific Outlook account by name or email.
+    
+    .DESCRIPTION
+    Searches for an Outlook account matching the provided criteria.
+    Can match by DisplayName or SmtpAddress with case-insensitive comparison.
+    
+    .PARAMETER AccountName
+    Display name or email address to search for.
+    Supports partial matches and wildcards.
+    
+    .PARAMETER Exact
+    If specified, requires exact match. Otherwise, uses pattern matching.
+    
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject - Account object if found, $null otherwise
+    
+    .EXAMPLE
+    $account = Find-OutlookAccount -AccountName "user@example.com"
+    
+    .EXAMPLE
+    $account = Find-OutlookAccount -AccountName "Sales" -Exact
+    #>
+    
+    param(
+        [Parameter(Mandatory)]
+        [string]$AccountName,
+        
+        [switch]$Exact
+    )
+    
+    if (-not (Test-OutlookAvailable)) {
+        Write-Warning "Outlook is not available on this system."
+        return $null
+    }
+    
+    try {
+        $outlook = New-Object -ComObject Outlook.Application
+        
+        foreach ($account in $outlook.Session.Accounts) {
+            $displayNameMatch = if ($Exact) {
+                $account.DisplayName -ieq $AccountName
+            } else {
+                $account.DisplayName -ilike "*$AccountName*"
+            }
+            
+            $smtpMatch = if ($Exact) {
+                $account.SmtpAddress -ieq $AccountName
+            } else {
+                $account.SmtpAddress -ilike "*$AccountName*"
+            }
+            
+            if ($displayNameMatch -or $smtpMatch) {
+                [System.Runtime.InteropServices.Marshal]::ReleaseComObject($outlook) | Out-Null
+                
+                return [PSCustomObject]@{
+                    DisplayName = $account.DisplayName
+                    SmtpAddress = $account.SmtpAddress
+                    AccountType = $account.AccountType
+                    RootFolder  = $account.RootFolder.Name
+                }
+            }
+        }
+        
+        [System.Runtime.InteropServices.Marshal]::ReleaseComObject($outlook) | Out-Null
+        return $null
+        
+    }
+    catch {
+        Write-Warning "Failed to search Outlook accounts: $_"
+        return $null
+    }
+}
+
+function Test-MsgFileValidity {
+    <#
+    .SYNOPSIS
+    Validates that a .msg file is readable and contains required fields.
+    
+    .DESCRIPTION
+    Opens a .msg file via Outlook COM and checks that it has
+    a recipient (To field), subject, and body text.
+    
+    .PARAMETER MsgPath
+    Path to the .msg file to validate.
+    
+    .OUTPUTS
+    System.Boolean - $true if valid, $false otherwise
+    
+    .EXAMPLE
+    if (Test-MsgFileValidity -MsgPath "C:\email.msg") {
+        Write-Host "Ready to send"
+    }
+    #>
+    
+    param(
+        [Parameter(Mandatory)]
+        [string]$MsgPath
+    )
+    
+    if (-not (Test-Path $MsgPath)) {
+        Write-Warning "File not found: $MsgPath"
+        return $false
+    }
+    
+    if (-not (Test-OutlookAvailable)) {
+        Write-Warning "Outlook is not available"
+        return $false
+    }
+    
+    try {
+        $outlook = New-Object -ComObject Outlook.Application
+        $namespace = $outlook.GetNameSpace("MAPI")
+        
+        $mailItem = $namespace.OpenSharedItem($MsgPath)
+        
+        if (-not $mailItem) {
+            return $false
+        }
+        
+        $hasTo = -not [string]::IsNullOrWhiteSpace($mailItem.To)
+        $hasSubject = -not [string]::IsNullOrWhiteSpace($mailItem.Subject)
+        $hasBody = -not [string]::IsNullOrWhiteSpace($mailItem.Body)
+        
+        [System.Runtime.InteropServices.Marshal]::ReleaseComObject($mailItem) | Out-Null
+        [System.Runtime.InteropServices.Marshal]::ReleaseComObject($namespace) | Out-Null
+        [System.Runtime.InteropServices.Marshal]::ReleaseComObject($outlook) | Out-Null
+        
+        return ($hasTo -and $hasSubject -and $hasBody)
+        
+    }
+    catch {
+        Write-Warning "Failed to validate $MsgPath : $_"
+        return $false
+    }
+}

@@ -1,55 +1,99 @@
 # MailTemplater CLI (PowerShell)
 
-CLI PowerShell autonome pour interagir avec Microsoft 365 (Teams et Outlook) : récupérer des membres, générer des payloads d'emails personnalisés, et les envoyer en deux phases. Authentification par défaut en Device Code avec fallback Interactive. Installation des dépendances toujours en scope CurrentUser.
+CLI PowerShell pour interagir avec Microsoft 365 (Teams et Outlook) : récupérer des membres d'équipe, générer des emails personnalisés, et les envoyer via Graph API ou Outlook COM.
 
-## Capacités implémentées
-- **Récupération des membres** : d'une team/channel (nom ou ID), rôles owner/member/guest, export CSV/JSON dans outputs/members avec support de délimiteurs personnalisés et auto-détection (virgule, point-virgule, tabulation, pipe).
-- **Génération de payloads** : emails individuels à partir de listes de membres, templates texte brut tokenisés ({{UserName}}, {{Email}}, {{TeamName}}, etc.), production en formats JSON/TXT/MSG/EML avec encodage UTF-8. Support de CSV avec délimiteurs personnalisés et auto-détection pour compatibilité Excel français (point-virgule). Extraction du prénom uniquement depuis display_name.
-- **Génération MSG** : via sous-processus STA (Single-Threaded Apartment) pour compatibilité Outlook COM, même en PowerShell 7+ MTA, avec support du flag d'importance (haute priorité).
-- **Envoi d'emails** : à partir des payloads staged, avec dry-run, batch et archivage dans outputs/mail/sent et logs.
-- **Bootstrap auto-install** : modules Microsoft Graph et MicrosoftTeams (plage de versions, scope CurrentUser).
-- **Approuvé** : tous les verbes PowerShell conformes (New-, Get-, Import-, Connect-, Send-).
+## Workflows CLI - Utilisation rapide
 
-## Dossiers
-- **config/**: configuration non secrète (tenantId, team par défaut, versions modules) et exemples.
-- **docs/**: documentation (architecture, usage, sécurité, specs, tests, changelog).
+### Workflow 1: Graph API (Cloud/Microsoft 365)
+
+```powershell
+# 1. Connect to Microsoft Graph
+Connect-MailTemplaterGraph
+
+# 2. Fetch team members
+Get-MailTemplaterTeamMembers -TeamName "Engineering" -OutputPath "./outputs/members" -ExportFormats csv,json
+
+# 3. Generate email payloads
+New-MailTemplaterPayload -Members (Import-Csv ./outputs/members/*.csv) `
+    -TemplatePath "./input/templates/basic.txt" `
+    -Subject "Team Announcement" `
+    -OutputPath "./outputs/mail/staged" `
+    -OutputFormat msg
+
+# 4. Send via Graph API
+Send-MailTemplaterMail -PayloadPath "./outputs/mail/staged" -OutputPath "./outputs/mail/sent"
+```
+
+### Workflow 2: Outlook COM (Local/On-premises)
+
+```powershell
+# 1. Verify Outlook availability
+Test-OutlookAvailable
+
+# 2. Fetch team members (or use existing CSV)
+Get-MailTemplaterTeamMembers -TeamName "Engineering" -OutputPath "./outputs/members" -ExportFormats csv,json
+
+# 3. Generate .MSG files
+New-MailTemplaterPayload -Members (Import-Csv ./outputs/members/*.csv) `
+    -TemplatePath "./input/templates/basic.txt" `
+    -Subject "Team Announcement" `
+    -OutputPath "./outputs/mail/staged" `
+    -OutputFormat msg
+
+# 4. Send via Outlook COM
+Send-MailTemplaterOutlookFolder -MsgPath "./outputs/mail/staged" -ArchivePath "./outputs/mail/sent"
+
+# Alternative: Direct send (for < 100 messages)
+Send-MailTemplaterOutlookDirect -MsgPath "./outputs/mail/staged" -ArchivePath "./outputs/mail/sent"
+```
+
+**Dry-run option:** Add `-DryRun` to any send command to preview without actually sending.
+
+## Capacités
+- **3 méthodes d'envoi** : Graph API (cloud), Outlook COM Direct (rapide), Outlook COM Folder (robuste)
+- **Formats multiples** : JSON, TXT, MSG (Outlook natif), EML (MIME)
+- **Templates tokenisés** : {{UserName}}, {{Email}}, {{TeamName}}, etc.
+- **Export membres** : CSV/JSON avec auto-détection délimiteurs (virgule, point-virgule, tabulation)
+- **Bootstrap auto** : installe les modules Microsoft Graph et MicrosoftTeams si nécessaire
+
+## Architecture
+
+### Dossiers
+- **config/**: configuration (tenantId, team par défaut, versions modules)
+- **docs/**: documentation complète
 - **outputs/**
-  - **members/**: exports membres datés (CSV/JSON).
-  - **mail/**
-    - **staged/**: payloads prêts à envoyer (JSON/TXT/MSG/EML).
-    - **sent/**: payloads envoyés (copie horodatée).
-    - **logs/**: journaux d'exécution.
-- **input/templates/**: templates texte brut avec tokens (p. ex. {{UserName}}, {{Email}}, {{TeamName}}).
-- **src/Public** & **src/Private**: cmdlets publiques et helpers (STA subprocess pour MSG, validation, logs).
-- **test/test-data/**: données de test et fichiers mock.
-- **temp/**: caches et fichiers transitoires (résolutions d'ID, scripts temp STA).
+  - **members/**: exports membres (CSV/JSON)
+  - **mail/staged/**: payloads prêts à envoyer
+  - **mail/sent/**: archives emails envoyés
+  - **mail/logs/**: journaux d'exécution
+- **input/templates/**: templates texte avec tokens
+- **src/Public** & **src/Private**: cmdlets et helpers
+- **test/**: tests et données mock
 
-## Flux en deux phases
-1) **Génération** : `members fetch` -> fichier CSV/JSON; `mail stage` -> payloads JSON/TXT/MSG/EML (avec encodage UTF-8).
-2) **Envoi** : `mail send` lit les payloads staged, valide et envoie via Graph.
+### Flux en deux phases
+1. **Génération** : récupération membres → génération payloads (JSON/TXT/MSG/EML)
+2. **Envoi** : validation → envoi via Graph ou COM → archivage
 
 ```mermaid
 flowchart LR
-    A[Teams/Channel] -->|members fetch| B[CSV/JSON<br/>outputs/members]
-    B -->|mail stage| C[Payloads<br/>JSON/TXT/MSG/EML<br/>outputs/mail/staged]
-    D[Template<br/>UTF-8] -->|mail stage| C
-    C -->|mail send| E[Emails envoyés]
-    C -->|archive| F[outputs/mail/sent]
-    E -->|logs| G[outputs/mail/logs]
+    A[Teams] -->|Get-MailTemplaterTeamMembers| B[CSV/JSON]
+    B -->|New-MailTemplaterPayload| C[Payloads<br/>staged/]
+    D[Template] -->|New-MailTemplaterPayload| C
+    C -->|Send-*| E[Envoyés]
+    C --> F[sent/]
+    E --> G[logs/]
 ```
 
-### Génération MSG (via STA Helper)
-- Détecte le modèle de threading (STA vs MTA) du processus actuel.
-- Si MTA (PowerShell 7+), crée un sous-processus PowerShell en mode STA pour générer les fichiers MSG via Outlook COM.
-- Passe les données email via fichiers JSON temporaires (évite escaping complexe).
-- Nettoie automatiquement les fichiers temporaires après génération.
-
 ## Authentification
-- Par défaut Device Code (MFA ok) avec retry simple puis fallback Interactive si échec ou timeout.
-- Scopes délégués minimum: Mail.Send, User.ReadBasic.All, Team.ReadBasic.All, TeamMember.Read.All, offline_access.
+- Graph API : Device Code (MFA ok) avec fallback Interactive
+- Scopes minimum : Mail.Send, User.ReadBasic.All, Team.ReadBasic.All, TeamMember.Read.All
+- Outlook COM : utilise comptes Outlook locaux (pas d'auth nécessaire)
 
-## Ce qui suit
-- Voir docs/USAGE.md pour les commandes et bootstrap.
-- Voir docs/SPEC.md pour les signatures et schémas de payload.
+## Documentation complète
+- **docs/USAGE.md** : commandes détaillées et bootstrap
+- **docs/SPEC.md** : signatures cmdlets et schémas
+- **docs/SECURITY.md** : authentification et permissions
+- **docs/QUICK_REFERENCE.md** : commandes fréquentes
+- **docs/TESTING.md** : tests et données mock
 - Voir docs/SECURITY.md pour les détails d'auth et des permissions.
 
